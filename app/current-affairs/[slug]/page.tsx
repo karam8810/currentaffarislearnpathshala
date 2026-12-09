@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { createClient } from '@supabase/supabase-js';
-import DOMPurify from 'isomorphic-dompurify';
+import sanitizeHtml from 'sanitize-html';
 
 import type { CurrentAffair } from '@/lib/types';
 
@@ -75,7 +75,7 @@ function getCanonicalUrl(article: CurrentAffair): string {
         return url.toString();
       }
     } catch {
-      // Use the default canonical URL below.
+      // Use the default canonical URL.
     }
   }
 
@@ -130,7 +130,6 @@ async function getArticle(
 // --------------------------------------------------
 
 // Convert old plain-text content into HTML.
-// Existing rich-text HTML keeps its formatting.
 function prepareArticleHtml(content: string): string {
   const trimmedContent = content.trim();
 
@@ -154,51 +153,29 @@ function prepareArticleHtml(content: string): string {
     .join('');
 }
 
-// Sanitize HTML before rendering it.
+// Sanitize HTML safely on the server.
 function sanitizeArticleContent(content: string): string {
   const html = prepareArticleHtml(content);
 
   if (!html) return '';
 
-  return DOMPurify.sanitize(html, {
-    ALLOWED_TAGS: [
-      'p',
-      'br',
-      'h2',
-      'h3',
-      'h4',
-      'strong',
-      'b',
-      'em',
-      'i',
-      'u',
-      's',
-      'ul',
-      'ol',
-      'li',
-      'blockquote',
-      'a',
-      'img',
-      'figure',
-      'figcaption',
-      'hr',
-    ],
-
-    ALLOWED_ATTR: [
-      'href',
-      'title',
-      'target',
-      'rel',
-      'src',
-      'alt',
-      'width',
-      'height',
-      'loading',
-    ],
-
-    ALLOW_DATA_ATTR: false,
-    ALLOW_ARIA_ATTR: false,
-  });
+return sanitizeHtml(html, {
+  allowedTags: [
+    'p', 'br', 'h2', 'h3', 'h4',
+    'strong', 'b', 'em', 'i', 'u', 's',
+    'ul', 'ol', 'li', 'blockquote',
+    'a', 'img', 'figure', 'figcaption', 'hr',
+  ],
+  allowedAttributes: {
+    a: ['href', 'title', 'target', 'rel'],
+    img: ['src', 'alt', 'width', 'height', 'loading'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  allowedSchemesByTag: {
+    img: ['http', 'https'],
+  },
+  allowProtocolRelative: false,
+});
 }
 
 // --------------------------------------------------
