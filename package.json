@@ -74,6 +74,6 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@types/sanitize-html": "^2.16.2"
+    "@types/sanitize-html": "^2.16.1"
   }
 }
